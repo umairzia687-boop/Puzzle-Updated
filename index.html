@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Royal Block Puzzle Pro</title>
+    <style>
+        :root { 
+            --wood: #d4af37; 
+            --grid-bg: #1a120b; 
+            --accent: #f1c40f; 
+            --bg: #0d0d0d; 
+            --panel: #2c1e12;
+        }
+        html, body { height: 100%; margin: 0; padding: 0; background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; overflow: hidden; }
+        
+        /* Screens */
+        .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); z-index: 20; }
+        .active { display: flex; }
+
+        #intro-screen { background: radial-gradient(circle, #3d2b1f, #000); z-index: 100; }
+        .logo-anim { font-size: 3rem; font-weight: bold; color: var(--accent); text-shadow: 0 0 20px rgba(241, 196, 15, 0.5); animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+        /* Level Grid */
+        .level-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 20px; }
+        .lvl-node { width: 60px; height: 60px; background: #1a1a1a; border: 1px solid #333; display: flex; align-items: center; justify-content: center; border-radius: 12px; cursor: pointer; }
+        .lvl-unlocked { border-color: var(--accent); color: var(--accent); background: #2c1e12; box-shadow: 0 0 10px rgba(241, 196, 15, 0.2); }
+
+        /* Game Layout */
+        #game-wrapper { display: flex; flex-direction: column; height: 100vh; width: 100%; max-width: 450px; margin: 0 auto; }
+        .ad-zone { width: 100%; height: 60px; display: flex; align-items: center; justify-content: center; background: #000; flex-shrink: 0; }
+        #main-content { flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; }
+
+        #hud { display: flex; gap: 15px; margin-bottom: 15px; }
+        .stat-box { background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 8px 15px; text-align: center; min-width: 60px; }
+        .val { font-size: 1.2rem; font-weight: bold; color: var(--accent); display: block; }
+
+        #grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; background: #222; padding: 10px; border-radius: 12px; border: 2px solid #333; }
+        .cell { width: 38px; height: 38px; background: rgba(255,255,255,0.03); border-radius: 5px; }
+        .cell.filled { background: linear-gradient(135deg, #d4af37, #b8860b); border: 1px solid #fff3; }
+
+        #pieces-area { margin-top: 25px; display: flex; gap: 15px; height: 85px; align-items: center; }
+        .piece-container { padding: 8px; border: 1.5px solid #333; border-radius: 10px; background: #1a1a1a; cursor: pointer; }
+        .piece-container.selected { border-color: var(--accent); background: #2c1e12; transform: scale(1.1); }
+        .piece { display: grid; gap: 3px; }
+        .p-block { width: 16px; height: 16px; background: var(--wood); border-radius: 3px; }
+
+        .btn { background: var(--accent); color: #000; border: none; padding: 12px 30px; border-radius: 25px; font-weight: bold; cursor: pointer; text-transform: uppercase; }
+        .btn:disabled { background: #444; color: #888; cursor: not-allowed; }
+    </style>
+</head>
+<body onload="initApp()">
+
+    <script src="https://pl28980106.profitablecpmratenetwork.com/20/bd/f4/20bdf4fc49430a4adf6663e28963e137.js"></script>
+
+    <div id="intro-screen" class="screen active">
+        <div class="logo-anim">ROYAL BLOCKS</div>
+    </div>
+
+    <div id="start-screen" class="screen">
+        <h1 style="color:var(--accent); font-size: 2.5rem;">PUZZLE KING</h1>
+        <button class="btn" onclick="showScreen('level-screen')">START GAME</button>
+    </div>
+
+    <div id="level-screen" class="screen">
+        <h3 style="color:var(--accent)">CHOOSE LEVEL</h3>
+        <div class="level-grid" id="level-list"></div>
+        <button class="btn" style="font-size: 11px; margin-top: 20px;" onclick="showScreen('start-screen')">BACK</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div id="game-wrapper">
+            <div class="ad-zone">
+                <script type="text/javascript">
+                    atOptions = { 'key' : 'e554307db5af71bb93a1bdbca30869f3', 'format' : 'iframe', 'height' : 50, 'width' : 320, 'params' : {} };
+                </script>
+                <script src="https://www.highperformanceformat.com/e554307db5af71bb93a1bdbca30869f3/invoke.js"></script>
+            </div>
+
+            <div id="main-content">
+                <div id="hud">
+                    <div class="stat-box"><small>LVL</small><span id="ui-lvl" class="val">1</span></div>
+                    <div class="stat-box"><small>SCORE</small><span id="ui-score" class="val">0</span></div>
+                    <div class="stat-box"><small>GOAL</small><span id="ui-target" class="val">300</span></div>
+                </div>
+                <div id="hint-msg" style="height:25px; color:var(--accent); font-size:14px; font-weight:bold;"></div>
+                <div id="grid"></div>
+                <div id="pieces-area"></div>
+                <button id="hint-btn" class="btn" onclick="useMagicHint()" disabled style="margin-top:20px;">✨ MAGIC HINT</button>
+                <div id="cooldown-txt" style="font-size:12px; color:#ff7675; margin-top:8px;"></div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // Apka Single Smart Link
+    const MY_SMART_LINK = "https://www.profitablecpmratenetwork.com/qecjct8m22?key=cef678279c117147566d216538aa0f75";
+
+    let unlocked = parseInt(localStorage.getItem('royal_unlocked')) || 1;
+    let board = Array(8).fill().map(() => Array(8).fill(0));
+    let score = 0, moves = 0, currentLvl = 1, target = 300;
+    let selectedPiece = null, isHintMode = false, cooldown = false;
+    const shapes = [[[1,1],[1,1]], [[1,1,1]], [[1,1,1,1]], [[1,1],[1,0]], [[1]], [[1,1,1],[0,1,0]]];
+
+    function initApp() {
+        setTimeout(() => showScreen('start-screen'), 2500);
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'level-screen') renderLevels();
+    }
+
+    function renderLevels() {
+        const list = document.getElementById('level-list');
+        list.innerHTML = '';
+        for(let i=1; i<=20; i++) {
+            const div = document.createElement('div');
+            div.className = `lvl-node ${i <= unlocked ? 'lvl-unlocked' : ''}`;
+            div.innerText = i;
+            if(i <= unlocked) div.onclick = () => startLevel(i);
+            list.appendChild(div);
+        }
+    }
+
+    function startLevel(lvl) {
+        currentLvl = lvl;
+        target = 300 + (lvl - 1) * 200;
+        score = 0; moves = 0;
+        document.getElementById('ui-lvl').innerText = lvl;
+        document.getElementById('ui-target').innerText = target;
+        document.getElementById('ui-score').innerText = "0";
+        board = Array(8).fill().map(() => Array(8).fill(0));
+        
+        const gridEl = document.getElementById('grid');
+        gridEl.innerHTML = '';
+        for(let r=0; r<8; r++) {
+            for(let c=0; c<8; c++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.id = `r${r}c${c}`;
+                cell.onclick = () => handleMove(r, c);
+                gridEl.appendChild(cell);
+            }
+        }
+        spawn();
+        showScreen('game-screen');
+    }
+
+    function spawn() {
+        const area = document.getElementById('pieces-area');
+        area.innerHTML = '';
+        for(let i=0; i<3; i++) {
+            const data = shapes[Math.floor(Math.random()*shapes.length)];
+            const container = document.createElement('div');
+            container.className = 'piece-container';
+            container.onclick = (e) => {
+                document.querySelectorAll('.piece-container').forEach(p => p.classList.remove('selected'));
+                container.classList.add('selected');
+                selectedPiece = { data, el: container };
+                e.stopPropagation();
+            };
+            const p = document.createElement('div');
+            p.className = 'piece';
+            p.style.gridTemplateColumns = `repeat(${data[0].length}, 1fr)`;
+            data.forEach(row => row.forEach(v => {
+                const b = document.createElement('div');
+                if(v) b.className = 'p-block';
+                else b.style.visibility = 'hidden';
+                p.appendChild(b);
+            }));
+            container.appendChild(p);
+            area.appendChild(container);
+        }
+    }
+
+    function handleMove(r, c) {
+        if(isHintMode) {
+            if(board[r][c]) {
+                board[r][c] = 0;
+                document.getElementById(`r${r}c${c}`).classList.remove('filled');
+                isHintMode = false;
+                document.getElementById('hint-msg').innerText = "";
+                document.getElementById('hint-btn').style.display = 'block';
+            }
+            return;
+        }
+        if(!selectedPiece) return;
+        const s = selectedPiece.data;
+        for(let i=0; i<s.length; i++) for(let j=0; j<s[i].length; j++)
+            if(s[i][j] && (r+i >= 8 || c+j >= 8 || board[r+i][c+j])) return;
+
+        for(let i=0; i<s.length; i++) for(let j=0; j<s[i].length; j++) if(s[i][j]) {
+            board[r+i][c+j] = 1;
+            document.getElementById(`r${r+i}c${c+j}`).classList.add('filled');
+        }
+        selectedPiece.el.remove();
+        selectedPiece = null;
+        moves++;
+        checkBoard();
+        if(!document.getElementById('pieces-area').children.length) spawn();
+        
+        if(moves >= 1 && !cooldown) document.getElementById('hint-btn').disabled = false;
+    }
+
+    function checkBoard() {
+        let rC = [], cC = [];
+        for(let r=0; r<8; r++) if(board[r].every(v => v === 1)) rC.push(r);
+        for(let c=0; c<8; c++) {
+            let f = true;
+            for(let r=0; r<8; r++) if(!board[r][c]) f = false;
+            if(f) cC.push(c);
+        }
+        rC.forEach(r => { for(let c=0; c<8; c++) { board[r][c]=0; document.getElementById(`r${r}c${c}`).classList.remove('filled'); } score+=50; });
+        cC.forEach(c => { for(let r=0; r<8; r++) { board[r][c]=0; document.getElementById(`r${r}c${c}`).classList.remove('filled'); } score+=50; });
+        document.getElementById('ui-score').innerText = score;
+        if(score >= target) {
+            alert("LEVEL COMPLETE!");
+            if(currentLvl == unlocked) { unlocked++; localStorage.setItem('royal_unlocked', unlocked); }
+            showScreen('level-screen');
+        }
+    }
+
+    function useMagicHint() {
+        window.open(MY_SMART_LINK, "_blank");
+        isHintMode = true;
+        document.getElementById('hint-msg').innerText = "TAP A BLOCK TO REMOVE";
+        document.getElementById('hint-btn').style.display = 'none';
+        startCooldown(60);
+    }
+
+    function startCooldown(s) {
+        cooldown = true;
+        document.getElementById('hint-btn').disabled = true;
+        let t = s;
+        const intr = setInterval(() => {
+            t--;
+            document.getElementById('cooldown-txt').innerText = `Next hint in ${t}s`;
+            if(t <= 0) {
+                clearInterval(intr);
+                cooldown = false;
+                document.getElementById('cooldown-txt').innerText = "";
+                if(moves >= 1) document.getElementById('hint-btn').disabled = false;
+            }
+        }, 1000);
+    }
+</script>
+</body>
+</html>
